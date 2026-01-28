@@ -1,6 +1,6 @@
-const https = require("https");
+const axios = require("axios");
 
-// 1. Read city name from command line
+// Read city name from command-line arguments
 const city = process.argv[2];
 
 if (!city) {
@@ -9,39 +9,30 @@ if (!city) {
   process.exit(1);
 }
 
-// 2. Build API URL
-const url = `https://wttr.in/${encodeURIComponent(city)}?format=j1`;
+// Weather API endpoint (no API key required)
+const API_URL = `https://wttr.in/${encodeURIComponent(city)}?format=j1`;
 
-// 3. Make HTTP request
-https
-  .get(url, (res) => {
-    let data = "";
+async function getWeather() {
+  try {
+    const response = await axios.get(API_URL);
 
-    res.on("data", (chunk) => {
-      data += chunk;
-    });
+    const data = response.data;
 
-    res.on("end", () => {
-      try {
-        const weatherData = JSON.parse(data);
+    if (!data.current_condition) {
+      console.error("❌ City not found.");
+      return;
+    }
 
-        if (!weatherData.current_condition) {
-          console.error("❌ City not found.");
-          return;
-        }
+    const temperature = data.current_condition[0].temp_C;
+    const description = data.current_condition[0].weatherDesc[0].value;
 
-        const current = weatherData.current_condition[0];
-        const temp = current.temp_C;
-        const description = current.weatherDesc[0].value;
-
-        console.log(
-          `🌤️ Weather in ${city}: ${temp}°C, ${description}`
-        );
-      } catch (error) {
-        console.error("❌ Failed to parse weather data.");
-      }
-    });
-  })
-  .on("error", () => {
+    console.log(
+      `🌤️ Weather in ${city}: ${temperature}°C, ${description}`
+    );
+  } catch (error) {
     console.error("❌ Failed to fetch weather data.");
-  });
+  }
+}
+
+// Call the function
+getWeather();
